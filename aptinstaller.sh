@@ -2,6 +2,7 @@
 
 # Kali Linux APT Package Auto Installer
 # F1lby
+# V2.0.1 - December 2026
 # V2.0 - December 2026
 # V1.0 - November 2025 (tested with Kali Linux x64 2025.4)
 #
