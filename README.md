@@ -6,7 +6,7 @@
 It also automatically updates Kali with the latest patches.
 
 ### ** Written by F1lby **
-Version 2.0
+Version 2.01
 Updated 29 December 2026<br>
 <b><i>146</i></b> packages are included in the <i>aptpackages.txt</i> file.</b>
 
