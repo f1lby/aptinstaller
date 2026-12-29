@@ -5,8 +5,8 @@
 # Whilst Kali comes with a good suite of software, this installer adds in applications that I have found necessary at some time or another when performing penetration testing / security auditing.
 
 ### ** Written by F1lby **
-Version 1.02
-Updated 17 September 2026<br>
+Version 2.0
+Updated 29 December 2026<br>
 <b><i>142</i></b> packages are included in the <i>aptpackages.txt</i> file.</b>
 
 Usage Notes:
@@ -21,7 +21,8 @@ Usage Notes:
 
 <br><br><br>
 Latest updates to this distro include;<br>
-Wi-Fi Testing Tools | airgeddon | hostapd | dnsmasq | gps (for wardriving) | Additional NTP packages
+Minor bug fixes
+Install of Chrome & Edge browsers
 
 <br><br>
 https://www.youtube.com/f1lby
