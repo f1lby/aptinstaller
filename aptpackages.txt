@@ -1,9 +1,11 @@
+7zip
 abiword
 aha
 airgeddon
 amap
 apt-transport-https
 autoconf
+bind9-dnsutils
 bloodhound
 bloodhound.py
 bloodyad
@@ -20,7 +22,6 @@ dbeaver
 dirsearch
 dkms
 dnsmasq
-dnsutils
 docker-compose
 docker.io
 docker-cli
