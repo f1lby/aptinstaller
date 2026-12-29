@@ -7,7 +7,7 @@
 ### ** Written by F1lby **
 Version 2.0
 Updated 29 December 2026<br>
-<b><i>142</i></b> packages are included in the <i>aptpackages.txt</i> file.</b>
+<b><i>146</i></b> packages are included in the <i>aptpackages.txt</i> file.</b>
 
 Usage Notes:
 
