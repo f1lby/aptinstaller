@@ -20,7 +20,9 @@ Usage Notes:
 <b>or as root</b><br>
 <i>sudo ./aptinstaller.sh</i>
 
-Note, try <i>aptinstaller.sh -d</i> to disable power saving settings. Turns off the screensaver, no more suspend when idle and set sloid black background instead of wallpaper. WARNING - this means the screen no longer locks on inactivity which could result in unauthorised access! LOCK YOUR SCREEN BY HAND. It also only works with XFCE and only for the current user.
+Note, try <i>aptinstaller.sh -d</i> to disable power saving settings. Turns off the screensaver, no more suspend when idle and set solid black background instead of wallpaper.
+
+WARNING - this means the screen no longer locks on inactivity which could result in unauthorised access! LOCK YOUR SCREEN BY HAND. It also only works with XFCE and only for the current user.
 
 Also add <i>aptinstaller.sh -n</i> to NOT install Chrome and Edge
 
