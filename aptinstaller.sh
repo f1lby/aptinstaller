@@ -7,13 +7,15 @@
 #
 # Installs Google Chrome, Microsoft Edge and Visual Studio Code from vendor own apt repositories
 #
-# Usage: sudo ./kali-package-installer.sh [-y] [-n] [package-file]
+# Usage: sudo ./aptinstaller.sh [-y] [-n] [-d] [package-file]
 #   -y            skip the 5 second "press any key to quit" countdown
 #   -n            do not install the vendor apps (Chrome, Edge, VS Code)
+#   -d            XFCE desktop: turn off power saving and the screensaver, and use a
+#                 plain black wallpaper. The screen will no longer lock by itself.
 #   package-file  one package per line, # for comments
 #                 (default: aptpackages.txt next to this script)
 #
-# Exit codes: 0 = all packages installed, 1 = could not run, 2 = some packages failed or were removed
+# Exit codes: 0 = all packages installed, 1 = could not run, 2 = something failed (see the log)
 
 set -uo pipefail
 
@@ -145,16 +147,94 @@ install_vendor_app() {
     return 1
 }
 
+# Runs as the desktop user, not root, with their session's settings service.
+apply_desktop_settings() {
+    local rc=0 count name number path
+    local -A paths=()
+
+    set_value() { xfconf-query -c "$1" -p "$2" -n -t "$3" -s "$4" || rc=1; }
+
+    # Screen power-off and automatic suspend (0 = never).
+    local pm=/xfce4-power-manager
+    set_value xfce4-power-manager "$pm/dpms-enabled" bool false
+    for name in dpms-on-ac-sleep dpms-on-ac-off dpms-on-battery-sleep dpms-on-battery-off \
+            inactivity-on-ac inactivity-on-battery; do
+        set_value xfce4-power-manager "$pm/$name" uint 0
+    done
+
+    # Screensaver. Locking by hand and locking on suspend still work.
+    set_value xfce4-screensaver /saver/enabled bool false
+    set_value xfce4-screensaver /saver/idle-activation/enabled bool false
+
+    # X has its own blanking timer, which is reset at each login.
+    mkdir -p -- "$HOME/.config/autostart" \
+        && printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=Disable screen blanking' \
+            'Exec=xset s off -dpms' > "$HOME/.config/autostart/disable-screen-blanking.desktop" \
+        || rc=1
+    xset s off -dpms 2>/dev/null || echo "Screen blanking will be turned off at the next login."
+
+    # Wallpaper is stored per monitor and workspace: use those XFCE already knows
+    # about, plus every connected monitor on every workspace.
+    while IFS= read -r path; do
+        paths[$path]=1
+    done < <(xfconf-query -c xfce4-desktop -l 2>/dev/null \
+        | sed -nE 's#^(/backdrop/screen[0-9]+/monitor[^/]+/workspace[0-9]+)/.*#\1#p')
+    count=$(xfconf-query -c xfwm4 -p /general/workspace_count 2>/dev/null)
+    [[ $count =~ ^[1-9][0-9]?$ ]] || count=4
+    while IFS= read -r name; do
+        for (( number = 0; number < count; number++ )); do
+            paths[/backdrop/screen0/monitor$name/workspace$number]=1
+        done
+    done < <(xrandr --query 2>/dev/null | awk '$2 == "connected" { print $1 }')
+
+    if (( ${#paths[@]} == 0 )); then
+        echo "No monitors found, so the wallpaper was not changed."
+        return 1
+    fi
+    for path in "${!paths[@]}"; do
+        set_value xfce4-desktop "$path/image-style" int 0    # no picture
+        set_value xfce4-desktop "$path/color-style" int 0    # one solid colour
+        xfconf-query -c xfce4-desktop -p "$path/rgba1" -n \
+            -t double -s 0 -t double -s 0 -t double -s 0 -t double -s 1 || rc=1
+    done
+    return "$rc"
+}
+
+configure_desktop() {
+    local user=${SUDO_USER:-root} uid home tool
+    uid=$(id -u -- "$user") && home=$(getent passwd "$user" | cut -d: -f6) && [[ -n $home ]] || {
+        log "[ERROR] Cannot find the desktop user $user."
+        return 1
+    }
+    for tool in xfconf-query xrandr xset; do
+        command -v "$tool" > /dev/null || {
+            log "[ERROR] $tool not found. The -d option needs the XFCE desktop."
+            return 1
+        }
+    done
+    if [[ ! -S /run/user/$uid/bus ]]; then
+        log "[ERROR] $user is not logged in. Log in to the desktop, then run this again with -d."
+        return 1
+    fi
+    runuser -u "$user" -- env -i PATH="$PATH" HOME="$home" USER="$user" LANG=C.UTF-8 \
+        DISPLAY="${DISPLAY:-:0}" XAUTHORITY="${XAUTHORITY:-$home/.Xauthority}" \
+        XDG_RUNTIME_DIR="/run/user/$uid" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+        bash -c "$(declare -f apply_desktop_settings); apply_desktop_settings" \
+        < /dev/null 2>&1 | tee -a "$LOG_FILE"
+}
+
 # --- Arguments and pre-flight checks -----------------------------------------
 
 assume_yes=false
+desktop=false
 vendor_apps=("${VENDOR_APPS[@]}")
-while getopts ':ynh' opt; do
+while getopts ':yndh' opt; do
     case $opt in
         y) assume_yes=true ;;
         n) vendor_apps=() ;;
-        h) echo "Usage: sudo $0 [-y] [-n] [package-file]"; exit 0 ;;
-        *) die "Unknown option -$OPTARG. Usage: sudo $0 [-y] [-n] [package-file]" ;;
+        d) desktop=true ;;
+        h) echo "Usage: sudo $0 [-y] [-n] [-d] [package-file]"; exit 0 ;;
+        *) die "Unknown option -$OPTARG. Usage: sudo $0 [-y] [-n] [-d] [package-file]" ;;
     esac
 done
 shift $(( OPTIND - 1 ))
@@ -213,8 +293,12 @@ This will:
   - add vendor repositories, and trust their signing keys, for: $vendor_names
   - install those apps, then ${#packages[@]} package(s) from $package_file
   - remove packages that are no longer needed (apt-get autoremove)
-
 EOF
+if [[ $desktop == true ]]; then
+    echo "  - turn off power saving and the screensaver, and set a black wallpaper, for ${SUDO_USER:-root}"
+    echo "    (security note: the screen will NOT lock by itself; lock it by hand when you leave)"
+fi
+echo
 
 if [[ $assume_yes == false && -t 0 ]]; then
     echo "Press any key within 5 seconds to quit..."
@@ -297,6 +381,18 @@ for package in "${packages[@]}"; do
     fi
 done
 
+# --- Desktop settings --------------------------------------------------------
+
+desktop_failed=false
+if [[ $desktop == true ]]; then
+    if configure_desktop; then
+        log "[OK] Power saving and screensaver turned off, wallpaper set to black."
+    else
+        log "[ERROR] Some desktop settings could not be applied."
+        desktop_failed=true
+    fi
+fi
+
 # --- Clean up and summary ----------------------------------------------------
 
 apt_get autoremove || log "[WARNING] autoremove failed."
@@ -318,6 +414,8 @@ echo "Full log, including apt output: $LOG_FILE"
 
 if (( ${#failed[@]} > 0 )); then
     log "Failed or removed packages: ${failed[*]}"
+fi
+if (( ${#failed[@]} > 0 )) || [[ $desktop_failed == true ]]; then
     exit 2
 fi
 
