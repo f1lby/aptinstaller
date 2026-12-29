@@ -3,7 +3,7 @@
 # A tool to streamline / automate application install for Kali Linux
 # This tool uses the APT tool.
 # Whilst Kali comes with a good suite of software, this installer adds in applications that I have found necessary at some time or another when performing penetration testing / security auditing.
-It also automatically updates Kali with the latest patches.
+# It also automatically updates Kali with the latest patches.
 
 ### ** Written by F1lby **
 Version 2.01
@@ -19,6 +19,10 @@ Usage Notes:
 <i>./aptinstaller.sh</i><br>
 <b>or as root</b><br>
 <i>sudo ./aptinstaller.sh</i>
+
+Note, try <i>aptinstaller.sh -d</i> to disable power saving settings. Turns off the screensaver, no more suspend when idle and set sloid black background instead of wallpaper. WARNING - this means the screen no longer locks on inactivity which could result in unauthorised access! LOCK YOUR SCREEN BY HAND. It also only works with XFCE and only for the current user.
+
+Also add <i>aptinstaller.sh -n</i> to NOT install Chrome and Edge
 
 <br><br><br>
 Latest updates to this distro include;<br>
