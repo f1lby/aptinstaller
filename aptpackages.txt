@@ -100,7 +100,8 @@ oscanner
 p7zip-full
 pipx
 p0f
-podman-docker
+# podman-docker conflicts with docker.io and docker-cli, so apt removes them to install it
+# podman-docker
 putty
 putty-tools
 pyenv
