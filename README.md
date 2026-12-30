@@ -1,6 +1,6 @@
 # Kali Linux App Build Script
 
-# A tool to streamline / automate application install for Kali Linux
+# A tool to streamline / automate application install for Kali Linux with over 145 useful software packages.
 # This tool uses the APT tool.
 # Whilst Kali comes with a good suite of software, this installer adds in applications that I have found necessary at some time or another when performing penetration testing / security auditing.
 # It also automatically updates Kali with the latest patches.
